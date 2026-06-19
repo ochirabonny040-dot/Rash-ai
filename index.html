@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenInsight AI</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#111827">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen antialiased select-none">
+
+    <header class="bg-gray-800 border-b border-gray-750 p-4 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-cyan-500 text-gray-950 p-2 rounded-lg font-black text-lg tracking-wider">OPN</div>
+                <div>
+                    <h1 class="text-md font-bold text-white leading-none">OpenInsight AI</h1>
+                    <span class="text-[10px] text-gray-400">Free Market Intelligence Suite</span>
+                </div>
+            </div>
+            <select id="assetSelector" class="bg-gray-900 border border-gray-750 px-3 py-1.5 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-500 font-medium cursor-pointer">
+                <option value="FX:EURUSD">EUR/USD</option>
+                <option value="FX:GBPUSD">GBP/USD</option>
+                <option value="OANDA:XAUUSD">XAU/USD (Gold)</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 bg-gray-800 rounded-2xl border border-gray-750 overflow-hidden min-h-[450px] lg:min-h-[550px] flex flex-col shadow-sm">
+            <div class="p-4 bg-gray-800 border-b border-gray-750 flex justify-between items-center">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Live Technical Interface</span>
+                <span class="text-xs font-mono text-cyan-400" id="tickerDisplay">FX:EURUSD</span>
+            </div>
+            <div id="chart_widget_frame" class="w-full flex-grow bg-gray-950"></div>
+        </div>
+
+        <div class="space-y-6">
+            <section class="bg-gray-800 rounded-2xl border border-gray-750 p-6 flex flex-col shadow-sm">
+                <h3 class="text-md font-bold text-white mb-1 flex items-center gap-2">
+                    <span class="w-2 h-4 bg-cyan-500 rounded-full inline-block"></span>
+                    AI Technical Generation Panel
+                </h3>
+                <p class="text-xs text-gray-400 mb-4">Paste technical parameters or order flow data to evaluate risk metrics.</p>
+
+                <div class="space-y-4 flex-grow">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Market Order Flow Context</label>
+                        <textarea id="marketContextInput" rows="5" placeholder="Example: Gold H4 breaking lower support level at 2320. Daily volume profile showing high value node at 2315..." class="w-full p-3 bg-gray-900 border border-gray-750 rounded-xl text-xs text-gray-200 focus:outline-none focus:border-cyan-500 font-sans resize-none"></textarea>
+                    </div>
+
+                    <button id="generateSignalBtn" class="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-xs font-bold rounded-xl tracking-wider uppercase transition shadow-md cursor-pointer">
+                        Execute AI Analysis Matrix
+                    </button>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-gray-750">
+                    <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Live AI Intelligence Signal</label>
+                    <div id="signalOutputArea" class="bg-gray-950 border border-gray-750 p-4 rounded-xl font-mono text-xs text-gray-300 min-h-[180px] whitespace-pre-wrap leading-relaxed">
+System standing by. Enter market context parameters above and run the generation loop.
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script type="text/javascript">
+        // PWA Background Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('AI App Service Worker running.'))
+                    .catch(err => console.log('PWA Service Worker registration failed: ', err));
+            });
+        }
+
+        let currentSymbol = "FX:EURUSD";
+
+        // Renders free streaming technical charting frames
+        function injectTradingViewWidget(symbol) {
+            document.getElementById('chart_widget_frame').innerHTML = '<div id="tv_chart_container" class="h-full w-full"></div>';
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": symbol,
+                "interval": "60",
+                "timezone": "Etc/UTC",
+                "theme": "dark",
+                "style": "1",
+                "locale": "en",
+                "enable_publishing": false,
+                "hide_side_toolbar": false,
+                "allow_symbol_change": true,
+                "container_id": "tv_chart_container",
+                "studies": [
+                    "RSI@tv-basicstudies",
+                    "MASimple@tv-basicstudies"
+                ]
+            });
+        }
+
+        // Handle structural asset changes
+        document.getElementById('assetSelector').addEventListener('change', (e) => {
+            currentSymbol = e.target.value;
+            document.getElementById('tickerDisplay').textContent = currentSymbol;
+            injectTradingViewWidget(currentSymbol);
+        });
+
+        // Active AI Generation Network Connection
+        document.getElementById('generateSignalBtn').addEventListener('click', () => {
+            const contextInput = document.getElementById('marketContextInput').value;
+            const outputBox = document.getElementById('signalOutputArea');
+            
+            if(!contextInput.trim()) {
+                outputBox.textContent = "Error: Input technical context metrics before running execution loop.";
+                return;
+            }
+
+            outputBox.textContent = "Connecting to Live AI Processing Layer...\n[Parsing Price Patterns...]\n[Mapping Technical S/R Nodes...]\n\n";
+            
+            // PASTE YOUR GOOGLE AI STUDIO KEY BETWEEN THE QUOTATION MARKS BELOW:
+            const apiKey = "YOUR_FREE_GEMINI_DEVELOPER_KEY"; 
+            const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const systemInstructionsPrompt = `
+            You are a precision algorithmic Forex trading logic analyzer. 
+            Analyze the user's chart observations and technical details. 
+            Output an structured trade plan sheet covering:
+            - Absolute Trend Bias Assessment (Bullish/Bearish/Neutral)
+            - Recommended Entry Price Trigger Node
+            - Defensive Stop-Loss Level (SL)
+            - Target Take-Profit Objectives (TP1, TP2)
+            - Specific risk-reward mathematical confidence calculations.
+            Be direct, clear, and prioritize technical accuracy.
+            User Market Input Data: ${contextInput}`;
+
+            fetch(targetUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: systemInstructionsPrompt }] }]
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    const rawAiTextResponse = data.candidates[0].content.parts[0].text;
+                    outputBox.textContent = rawAiTextResponse;
+                } else {
+                    outputBox.textContent = "System returned an empty structural payload. Check format variables.";
+                }
+            })
+            .catch(error => {
+                outputBox.textContent = "System pipeline connection error. Verify runtime environment API Keys or net connection.";
+                console.error(error);
+            });
+        });
+
+        // Initialize baseline modules
+        document.addEventListener('DOMContentLoaded', () => {
+            injectTradingViewWidget(currentSymbol);
+        });
+    </script>
+</body>
+</html>
